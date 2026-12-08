@@ -16,6 +16,7 @@ Pages = [
         "about.md",
         "tutorials/GettingStarted.md",
         "tutorials/Hardware.md",  
+        "noise.md",
         "Inverse.md", 
         "tutorials/Gonsalves.md",                
         "tutorials/AP.md",

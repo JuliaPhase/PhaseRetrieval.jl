@@ -91,6 +91,61 @@ Gray.(PhaseRetrieval.logrescale(float.(cam8bit(imf; exposure=AutoExposure(16))))
 #     Here we have used already sampled optical filed `imf`, so there is no difference in
 #     the sampling rate performed by the cameras. This effect will be demonstrated in the next example.
 
+# ## Noise
+# The keyword `noise` sets the noise model of the camera (see [Camera noise](../noise.md) for
+# the formulas), and `rng` the random number generator. The old tuple `noise = (level, offset)`
+# means [`GaussianReadNoise`](@ref)`(level, offset)`: noise of a fixed standard deviation, in
+# units of the least significant bit, independent of the signal.
+# [`PoissonCameraNoise`](@ref) models a camera that counts photoelectrons: photon noise,
+# read noise and offset in counts, gain and the clipping to the bit depth. Here the brightest
+# pixel receives on average 1000 photoelectrons. [`FixedNoise`](@ref) makes one realisation
+# of the noise, so the images below do not change when they are read again:
+using Random
+pnoise = PoissonCameraNoise(; photons=1000, readnoise=2, offset=100, gain=1)
+gauss = cam12bit(imf; noise=FixedNoise(GaussianReadNoise(20, 0)), rng=Xoshiro(1))
+poisson = cam12bit(imf; noise=FixedNoise(pnoise), rng=Xoshiro(1))
+Gray.(mosaicview(gauss, poisson; nrow=1, npad=5, fillvalue=1))
+
+# The 12-bit camera returns `N4f12` numbers; their integer representation is the count (ADU)
+# of the camera. Subtracting the offset and dividing by the gain gives photoelectrons:
+counts = Int.(reinterpret.(collect(poisson)))
+photoelectrons = (counts .- 100) ./ 1
+maximum(photoelectrons)
+
+# For the Gaussian model the noise has the same standard deviation in every pixel; for the
+# Poisson model the variance of the counts is ``g^2\lambda + \sigma_r^2`` and grows with the
+# signal. The noise is visible in the dark rings (logarithmic scale; left Gaussian, right
+# Poisson):
+Gray.(
+    mosaicview(
+        logrescale(float.(gauss)), logrescale(float.(poisson)); nrow=1, npad=5, fillvalue=1
+    ),
+)
+
+# Without `FixedNoise` the noise is dynamic: every read of the image draws new random numbers,
+# so every `collect` is a new camera frame. This is the behaviour of the tuple `noise` and is
+# used to simulate a series of frames, e.g. to average them. With an explicit generator the
+# sequence of frames is reproducible (other reads of the view, such as `maximum(frames)`, also
+# advance the generator, so collect the frames first):
+frames = cam12bit(imf; noise=pnoise, rng=Xoshiro(2))
+M = 16
+series = [float.(collect(frames)) for _ in 1:M]
+average = sum(series) / M
+series[1] == series[2]
+
+# The noise of the average is ``\sqrt{M}`` times smaller. The standard deviation over the
+# frames, per pixel, in counts, at the brightest pixel and for the average:
+using Statistics
+sd = std(cat(series...; dims=3); dims=3)[:, :, 1] .* 4095
+(sd[41, 41], sd[41, 41] / sqrt(M))
+
+# Single frame (left) and the average of 16 frames (right), logarithmic scale:
+Gray.(
+    mosaicview(
+        logrescale(series[1]), logrescale(average); nrow=1, npad=5, fillvalue=1
+    ),
+)
+
 # ## SimConfig
 # `SimConfig` contains the necessary information for simulations.
 

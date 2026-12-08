@@ -47,6 +47,7 @@ makedocs(;
         "Getting Started" => "tutorials/GettingStarted.md",
         "Manual" => [
             "Forward model" => "tutorials/Hardware.md",
+            "Camera noise" => "noise.md",
             "Inverse Problem" => [
                 "Introduction" => "Inverse.md",
                 "Gonsalves's method" => "tutorials/Gonsalves.md",

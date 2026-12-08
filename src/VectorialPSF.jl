@@ -159,11 +159,11 @@ end
     vectorial_psf(c::SimConfig; kwargs...)
 
 Generate vectorial PSF accounting for polarization effects from simulation configuration.
+
+The keywords `kwargs` (`exposure`, `quantize`, `noise`, `rng`) are passed to the camera
+`c.ims.cam`; see `(cam::CameraChip)(intensity; ...)` and [`AbstractCameraNoise`](@ref).
 """
 function vectorial_psf(c::SimConfig{T}; kwargs...) where {T}
-    # focalfield = toimageplane(pupilfield(c), algtype(c))
-    # return ret = c.ims.cam(focalfield, exposure, quantize, noise)
-    # TODO add noise @olejorik
     # TODO #2 make consistent with the scalar @olejorik
     haskey(c.modulation, "vectorial") ||
         error("Config named `$(c.name)` is not initialised for vectorial simulation")
@@ -174,6 +174,10 @@ end
     vectorial_diversed_psfs(c::SimConfig; kwargs...)
 
 Generate multiple vectorial PSFs with phase diversity for improved phase retrieval.
+
+The keywords `kwargs` (`exposure`, `quantize`, `noise`, `rng`) are passed to the camera for
+every frame; with a noise model the frames take their random numbers from `rng` one after
+another.
 """
 function vectorial_diversed_psfs(c::SimConfig{T}; kwargs...) where {T}
     haskey(c.modulation, "vectorial") ||

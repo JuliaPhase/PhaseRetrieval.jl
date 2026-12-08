@@ -1,5 +1,6 @@
 module PhaseRetrieval
 using LinearAlgebra
+using Random: Random, AbstractRNG
 using Statistics
 using FFTW
 using SampledDomains: CartesianDomain2D, dualRange, dualDomain
@@ -36,6 +37,7 @@ export errhist, disthist, distgthist
 include("types.jl")
 include("Field.jl")
 include("hardware.jl")
+include("cameranoise.jl")
 include("utils.jl")
 include("functions.jl")
 include("methods.jl")

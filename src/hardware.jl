@@ -128,7 +128,7 @@ storagetypefun(::Val{8}, ::Val{8}) = N0f8
 storagetypefun(::Val{8}, ::Val{16}) = N0f16
 storagetypefun(::Val{10}, ::Val{16}) = N6f10
 storagetypefun(::Val{12}, ::Val{16}) = N4f12
-storagetypefun(::Val{14}, ::Val{16}) = N2f114
+storagetypefun(::Val{14}, ::Val{16}) = N2f14
 storagetypefun(::Val{16}, ::Val{16}) = N0f16
 
 storagetypefun(::Val{-1}, ::Val{-1}) = Float64 # for abstract cameras without quantisation

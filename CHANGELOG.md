@@ -13,6 +13,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   for `binning` (arrays, `N0f8`, `CameraChip`).
 
 ### Added
+- `Soloviev26`: phase retrieval with intermediate phase unwrapping (O. Soloviev, Proc. SPIE 13861, paper 13861-45, 2026,
+  doi:10.1117/12.3079354). DRAP is interrupted after every `interval` iterations, the phase in the aperture is replaced
+  by its least-squares unwrapped version (`PhaseUtils.ls_unwrapper`, the matrix is factorised once per aperture), and the
+  solution is finished with AP. `solve(pr, Soloviev26(); start)` for a `PRproblem`, or by periods with `init`, `step!`,
+  `solve!`. New dependency: PhaseUtils. Requires AlternatingProjections with CommonSolve and the keyword `verbose`.
+- `spectral_initialization(pr; threshold=0.8)`: initial field from the brightest part of the focal amplitude.
+- `init`, `solve!`, `step!`, `solution`, `history`, `itersteps`, `DRparam` are exported.
 - Camera noise models (`src/cameranoise.jl`): `AbstractCameraNoise`, `NoNoise`,
   `GaussianReadNoise(level, offset)` (the model of the old tuple `noise = (level, offset)`) and
   `PoissonCameraNoise(; photons, background, readnoise, offset, gain)` — photon (Poisson)

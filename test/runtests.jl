@@ -136,6 +136,7 @@ using Test
 end
 
 include("cameranoise.jl")
+include("soloviev26.jl")
 
 @testset "Field.jl" begin
     d = SampledDomains.CartesianDomain2D(-5:5, -5:5)

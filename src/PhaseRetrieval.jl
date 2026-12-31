@@ -8,13 +8,18 @@ import Base: show, collect
 import SampledDomains: make_centered_domain2D, getranges
 using PhaseBases
 using ImageCore
+using PhaseUtils: PhaseUtils, ls_unwrapper, getresmapsparce, ap2mask
 
 import AlternatingProjections:
     Problem,
     Algorithm,
+    init,
     solve,
+    solve!,
+    step!,
     TwoSetsFP,
     IterativeAlgorithm,
+    ProjectionsMethod,
     APparam,
     initial,
     tolerance,
@@ -23,14 +28,15 @@ import AlternatingProjections:
     snapshots, # these we will need to change
     errhist,
     disthist,
-    distgthist
+    distgthist,
+    combinehist
 using AlternatingProjections
 
 export SHdiversity
 export psf, subpsf, logrescale
 export removepiston, removetiptilt, twinphase
 export gaussian_apodization
-export errhist, disthist, distgthist
+export solution, history, itersteps, errhist, disthist, distgthist
 
 # export Linear
 
@@ -46,6 +52,7 @@ include("PSF.jl")
 include("VectorialPSF.jl")
 
 include("PRproblem.jl")
+include("soloviev26.jl")
 
 export AbstractPRproblem,
     PRproblem,
@@ -53,14 +60,20 @@ export AbstractPRproblem,
     PDPRproblem,
     prproblem,
     appsftoPR,
+    init,
     solve,
+    solve!,
+    step!,
     stochasticSolveKeep,
     stochasticSolve,
     GS,
     GSparam,
     AP,
     DRAP,
+    DRparam,
     APparam,
-    DRAPparam
+    DRAPparam,
+    Soloviev26,
+    spectral_initialization
 
 end

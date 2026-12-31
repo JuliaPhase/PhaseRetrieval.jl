@@ -164,20 +164,28 @@ end
 """
     tile(arr, Q)
 
-Divide `arr`ay in quadratic cells of size `Q × Q` and stack them along the third dimension.
+Split `arr` into non-overlapping tiles and stack them along a new last dimension.
+`Q` is the tile size along each axis, or a tuple of sizes, one per axis. Each size
+must divide the corresponding dimension exactly. Tiles follow column-major order,
+so the first tile index varies fastest.
+
+For example, tiling a `4 × 6 × 4` array with `(2, 3, 2)` gives a `2 × 3 × 2 × 8` array.
 """
-function tile(arr, Q::Integer)
-    m, n = size(arr) .÷ Q
-    B = reshape(arr, (Q, m, Q, n))
-    C = PermutedDimsArray(B, [1, 3, 2, 4])
-    return D = reshape(C, (Q, Q, :))
-end
+tile(arr, Q::Integer) = tile(arr, ntuple(_ -> Q, ndims(arr)))
 
 function tile(arr, Q::Tuple)
-    m, n = size(arr) .÷ Q # TODO #4 rewrite for any dimension
-    B = reshape(arr, (Q[1], m, Q[2], n))
-    C = PermutedDimsArray(B, [1, 3, 2, 4])
-    return D = reshape(C, (Q[1], Q[2], :))
+    N = ndims(arr)
+    length(Q) == N || throw(DimensionMismatch("expected one tile size per dimension"))
+    all(q -> q isa Integer && q > 0, Q) || throw(ArgumentError("tile sizes must be positive integers"))
+    Q = Int.(Q)
+    all(iszero, size(arr) .% Q) || throw(DimensionMismatch("tile sizes must divide the array dimensions"))
+
+    # Split each axis into (tile size, tile count), then move the odd axes before the even ones.
+    counts = size(arr) .÷ Q
+    dims = ntuple(i -> isodd(i) ? Q[cld(i, 2)] : counts[i ÷ 2], 2N)
+    perm = ntuple(i -> i <= N ? 2i - 1 : 2(i - N), 2N)
+    tiles = PermutedDimsArray(reshape(arr, dims), perm)
+    return reshape(tiles, Q..., :)
 end
 
 """

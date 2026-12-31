@@ -5,7 +5,7 @@
 # The conditions to stop are in `solve!` only.
 
 """
-    Soloviev26(; iterations=DRAPparam(; β=0.9), interval=50, maxit=2000,
+    Soloviev26(; iterations=DRAPparam(; β=0.9), interval=100, maxit=2000,
                  polishing=APparam(; maxϵ=1e-6, maxit=1000))
 
 Phase retrieval with intermediate phase unwrapping [1]: a projection algorithm (DRAP [2]) which is interrupted after
@@ -43,8 +43,9 @@ The matrix of the least-squares problem depends only on the aperture. It is fact
 - `iterations`: the projection algorithm between the unwrappings, `DRAPparam`, `DRparam` or `APparam`. Its `maxit` and
   `snapshots` are not used. If its tolerance `maxϵ` is reached, the period ends earlier. A vector `β` of DRAP is used from
   its first element in every period.
-- `interval`: number of iterations between two unwrappings, `N` in [1]. The default is provisional: the best value depends
-  on the problem, in [1] it was from 200 to 1000. If it is too small, the iterations have no time to approach the solution.
+- `interval`: number of iterations between two unwrappings, `N` in [1]. In simulations with noisy
+  images of 256 × 256 pixels, the values from 25 to 200 gave the same fraction of successful starts, 10 and 500 a smaller
+  one. Without noise a smaller value (25) needs fewer iterations.
 - `maxit`: total number of iterations, without the polishing.
 - `polishing`: the algorithm that finishes the solution, or `nothing`.
 
@@ -108,7 +109,7 @@ a = [hypot(x, y) <= 1 ? 1.0 : 0.0 for x in r, y in r]
 A = abs.(fftshift(fft(ifftshift(a .* cis.(φ)))))
 
 pr = PRproblem(a, A)
-sol = solve(pr, Soloviev26(; interval=100))
+sol = solve(pr, Soloviev26())
 
 ψ = ifftshift(angle.(solution(sol)))   # wrapped phase, the origin is in the centre
 history(sol).residues                  # 0
@@ -145,7 +146,7 @@ end
 
 Soloviev26(;
     iterations=DRAPparam(; β=0.9),
-    interval=50,
+    interval=100,
     maxit=2000,
     polishing=APparam(; maxϵ=1e-6, maxit=1000),
 ) = Soloviev26(iterations, interval, maxit, polishing)

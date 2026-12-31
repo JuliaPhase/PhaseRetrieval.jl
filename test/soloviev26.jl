@@ -142,6 +142,7 @@ end
         for iterations in (DRparam(), APparam())
             @test itersteps(solve(pr, Soloviev26(; iterations, interval=5, maxit=10, polishing=nothing))) == 10
         end
+        @test Soloviev26().interval == 100
         @test_throws ArgumentError Soloviev26(; interval=0)
         @test_throws ArgumentError Soloviev26(; maxit=0)
         @test_throws DimensionMismatch solve(pr, Soloviev26(); start=ones(3, 3))

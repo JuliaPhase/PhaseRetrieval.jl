@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - `Soloviev26`: phase retrieval with intermediate phase unwrapping (O. Soloviev, Proc. SPIE 13861, paper 13861-45, 2026,
-  doi:10.1117/12.3079354). DRAP is interrupted after every `interval` iterations, the phase in the aperture is replaced
+  doi:10.1117/12.3079354). DRAP is interrupted after every `interval` (100) iterations, the phase in the aperture is replaced
   by its least-squares unwrapped version (`PhaseUtils.ls_unwrapper`, the matrix is factorised once per aperture), and the
   solution is finished with AP. `solve(pr, Soloviev26(); start)` for a `PRproblem`, or by periods with `init`, `step!`,
   `solve!`. `callback` is called after every period and can stop the solution; `progress` shows a progress bar, by

@@ -20,6 +20,7 @@ Pages = [
         "Inverse.md", 
         "tutorials/Gonsalves.md",                
         "tutorials/AP.md",
+        "tutorials/Soloviev26.md",
     ]
 Depth = 3
 ```

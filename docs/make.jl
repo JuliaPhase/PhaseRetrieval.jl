@@ -52,6 +52,7 @@ makedocs(;
                 "Introduction" => "Inverse.md",
                 "Gonsalves's method" => "tutorials/Gonsalves.md",
                 "AP-based methods" => "tutorials/AP.md",
+                "Intermediate phase unwrapping" => "tutorials/Soloviev26.md",
             ],
         ],
     ],

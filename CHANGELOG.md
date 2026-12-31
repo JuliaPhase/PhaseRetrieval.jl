@@ -17,7 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   doi:10.1117/12.3079354). DRAP is interrupted after every `interval` iterations, the phase in the aperture is replaced
   by its least-squares unwrapped version (`PhaseUtils.ls_unwrapper`, the matrix is factorised once per aperture), and the
   solution is finished with AP. `solve(pr, Soloviev26(); start)` for a `PRproblem`, or by periods with `init`, `step!`,
-  `solve!`. New dependency: PhaseUtils. Requires AlternatingProjections with CommonSolve and the keyword `verbose`.
+  `solve!`. `callback` is called after every period and can stop the solution; `progress` shows a progress bar, by
+  default only in interactive work. New dependencies: PhaseUtils, ProgressMeter. Requires AlternatingProjections with CommonSolve and the keyword `verbose`.
 - `spectral_initialization(pr; threshold=0.8)`: initial field from the brightest part of the focal amplitude.
 - `init`, `solve!`, `step!`, `solution`, `history`, `itersteps`, `DRparam` are exported.
 - Camera noise models (`src/cameranoise.jl`): `AbstractCameraNoise`, `NoNoise`,

@@ -13,7 +13,7 @@ every `interval` iterations to replace the phase in the aperture by its least-sq
 
 Use it with a [`PRproblem`](@ref):
 
-    solve(pr::PRproblem, Soloviev26(); start, keephistory=false, gtfun=nothing, verbose=false)
+    solve(pr::PRproblem, Soloviev26(); start, callback, progress, keephistory=false, gtfun=nothing, verbose=false)
 
 # Method
 
@@ -53,6 +53,11 @@ The matrix of the least-squares problem depends only on the aperture. It is fact
 - `start`: the initial field, an array as `pr.a` (**the origin is at the first element**, see [`PRproblem`](@ref)). By
   default the initial value of `iterations`, and if it is not given, the zero phase, `x = a`. Another choice is
   [`spectral_initialization`](@ref).
+- `callback`: function that is called after every period with its state: the field `x`, the number of iterations `k` and of
+  periods `period`, the number of phase residues `residues`, `residuehist` and the `history`. If it returns `true`, no
+  more periods are made and the solution is finished with the polishing.
+- `progress`: show the progress of the solution (iterations, residues, the last relative change of the field) in the
+  terminal, if it takes longer than a second. By default it is shown in interactive work (REPL) and not in scripts.
 - `keephistory`: keep the errors at every iteration; by default as in `iterations`.
 - `gtfun`: function of the field to be calculated at every iteration when the history is kept, for instance the distance to
   the known solution (AP and DRAP only).
@@ -74,6 +79,12 @@ it = init(pr, Soloviev26())
 step!(it)
 it.state.x, it.state.residues   # the field after the first period, its number of residues
 sol = solve!(it)                # to the end
+```
+
+or a `callback`, here to stop at the first field without residues:
+
+```julia
+sol = solve(pr, Soloviev26(); callback = s -> s.residues == 0)
 ```
 
 # When to use
@@ -179,8 +190,10 @@ struct Soloviev26State{X,H}
 end
 
 "What `init(pr, Soloviev26())` returns: the sequence and its current state."
-mutable struct Soloviev26Iterator{I<:Soloviev26Iterable}
+mutable struct Soloviev26Iterator{I<:Soloviev26Iterable,C}
     const iterable::I
+    const callback::C       # used by `solve!` only
+    const progress::Bool    # used by `solve!` only
     state::Union{Nothing,Soloviev26State}
 end
 
@@ -255,7 +268,7 @@ Base.IteratorSize(::Type{<:Soloviev26Iterable}) = Base.IsInfinite()
 Base.eltype(::Type{<:Soloviev26Iterable}) = Soloviev26State
 
 """
-    init(pr::PRproblem, alg::Soloviev26; start, keephistory, gtfun, verbose)
+    init(pr::PRproblem, alg::Soloviev26; start, callback, progress, keephistory, gtfun, verbose)
 
 Prepare the solution of `pr` with the method [`Soloviev26`](@ref): check that the aperture is connected and factorise the
 matrix of the phase unwrapping. The keyword arguments are those of `solve`.
@@ -263,10 +276,29 @@ matrix of the phase unwrapping. The keyword arguments are those of `solve`.
 - `step!(it)` makes one period: replaces the phase by the unwrapped one (not before the first period) and makes
   `alg.interval` iterations. `it.state` is the last state: the field `x`, the number of iterations `k` and of periods
   `period`, the number of phase residues `residues` and the history;
-- `solve!(it)` continues to `alg.maxit` iterations, makes the polishing and returns the solution.
+- `solve!(it)` continues to `alg.maxit` iterations, makes the polishing and returns the solution. Only `solve!` calls
+  `callback` and shows the progress.
 """
-init(pr::PRproblem{<:Real,2}, alg::Soloviev26; kwargs...) =
-    Soloviev26Iterator(Soloviev26Iterable(pr, alg; kwargs...), nothing)
+init(pr::PRproblem{<:Real,2}, alg::Soloviev26; callback=nothing, progress::Bool=showprogress(), kwargs...) =
+    Soloviev26Iterator(Soloviev26Iterable(pr, alg; kwargs...), callback, progress, nothing)
+
+# default of `progress`: a person at the terminal, not a script and not an output to a file
+showprogress() = isinteractive() && stderr isa Base.TTY
+
+# The bar appears after `dt` seconds; a shorter solution prints nothing.
+progressbar(alg::Soloviev26, enabled; dt=1.0, output=stderr) =
+    Progress(alg.maxit; desc="Soloviev26: ", dt, output, enabled)
+
+showstate!(bar, s::Soloviev26State; stage="DRAP with unwrapping") = update!(
+    bar,
+    min(s.k, bar.n - 1);    # the last step is `finish!`, after the polishing
+    showvalues=[
+        ("stage", stage),
+        ("iterations", s.k),
+        ("residues", s.residues),
+        ("relative change", round(lasterr((s.x, s.history)); sigdigits=3)),
+    ],
+)
 
 init(pr::AbstractPRproblem, ::Soloviev26; kwargs...) =
     throw(ArgumentError("Soloviev26 solves only a two-dimensional PRproblem, not $(typeof(pr))"))
@@ -276,15 +308,19 @@ function step!(it::Soloviev26Iterator)
     return it
 end
 
-function solve!(it::Soloviev26Iterator)
+function solve!(it::Soloviev26Iterator; bar=progressbar(it.iterable.alg, it.progress))
     iterable, alg = it.iterable, it.iterable.alg
-    while isnothing(it.state) || (it.state.k < alg.maxit && !it.state.converged)
+    stop = false
+    while isnothing(it.state) || (it.state.k < alg.maxit && !it.state.converged && !stop)
         k = isnothing(it.state) ? 0 : it.state.k
         it.state = period(iterable, it.state, min(alg.interval, alg.maxit - k))
+        showstate!(bar, it.state)
+        stop = !isnothing(it.callback) && it.callback(it.state) === true
     end
     s = it.state
     x, hist, residues = copy(s.x), s.history, s.residues
     if !isnothing(alg.polishing)
+        showstate!(bar, s; stage="polishing")
         x, h = solve(
             iterable.feasibility,
             alg.polishing;
@@ -295,6 +331,7 @@ function solve!(it::Soloviev26Iterator)
         )
         hist, residues = joinhist(hist, h), nresidues(iterable, x)
     end
+    finish!(bar)
     return x, (; hist..., residues, residuehist=copy(s.residuehist))
 end
 

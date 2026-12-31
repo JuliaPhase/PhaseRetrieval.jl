@@ -107,6 +107,31 @@ end
         @test solution(sol) ≈ x
     end
 
+    @testset "callback and progress" begin
+        alg = Soloviev26(; interval=20, maxit=70)
+        ref = solve(pr, alg)
+        seen = Tuple{Int,Int,Int}[]
+        sol = solve(pr, alg; callback=s -> (push!(seen, (s.period, s.k, s.residues)); nothing))
+        @test getindex.(seen, 1) == 1:4 && getindex.(seen, 2) == [20, 40, 60, 70]
+        @test getindex.(seen, 3) == history(sol).residuehist
+        @test solution(sol) == solution(ref)
+        # true stops the periods, the polishing is made
+        it = init(pr, alg; callback=s -> s.k >= 40)
+        sol = solve!(it)
+        @test it.state.k == 40 && itersteps(sol) > 40
+        @test length(history(sol).residuehist) == 2
+        # not interactive: no progress; with progress the same solution
+        @test !init(pr, alg).progress || (isinteractive() && stderr isa Base.TTY)
+        io = IOBuffer()
+        shown = solve!(init(pr, alg); bar=PhaseRetrieval.progressbar(alg, true; dt=0, output=io))
+        text = String(take!(io))
+        @test all(occursin(text), ("Soloviev26", "iterations", "residues", "polishing", "100%"))
+        @test solution(shown) == solution(ref)
+        # a short solution prints nothing
+        solve!(init(pr, alg); bar=PhaseRetrieval.progressbar(alg, true; dt=1000, output=io))
+        @test isempty(take!(io))
+    end
+
     @testset "quiet, other iterations, errors" begin
         printed = mktemp() do path, io
             redirect_stdout(() -> (@test_logs solve(pr, Soloviev26(; interval=5, maxit=10))), io)

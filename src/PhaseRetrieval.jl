@@ -8,6 +8,7 @@ import Base: show, collect
 import SampledDomains: make_centered_domain2D, getranges
 using PhaseBases
 using ImageCore
+using ProgressMeter: Progress, update!, finish!
 using PhaseUtils: PhaseUtils, ls_unwrapper, getresmapsparce, ap2mask
 
 import AlternatingProjections:
@@ -29,7 +30,8 @@ import AlternatingProjections:
     errhist,
     disthist,
     distgthist,
-    combinehist
+    combinehist,
+    lasterr
 using AlternatingProjections
 
 export SHdiversity

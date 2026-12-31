@@ -101,6 +101,26 @@ using Test
     a = PhaseRetrieval.tile(reshape(1:60, (6, 10)), 2)
     @test a[:, :, 1] == [1 7; 2 8] && a[:, :, 15] == [53 59; 54 60]
 
+    @testset "tile" begin
+        @test PhaseRetrieval.tile(fill(5), ()) == [5]
+        @test PhaseRetrieval.tile(1:6, 2) == [1 3 5; 2 4 6]
+
+        volume = reshape(collect(1:96), 4, 6, 4)
+        tiles = PhaseRetrieval.tile(volume, (2, 3, 2))
+        @test size(tiles) == (2, 3, 2, 8)
+        @test PhaseRetrieval.tile(volume, (Int32(2), 3, 2)) == tiles
+        @test tiles[:, :, :, 2] == volume[3:4, 1:3, 1:2]
+        @test tiles[:, :, :, 3] == volume[1:2, 4:6, 1:2]
+        @test tiles[:, :, :, 5] == volume[1:2, 1:3, 3:4]
+        @test PhaseRetrieval.tile(volume, 2) == PhaseRetrieval.tile(volume, (2, 2, 2))
+        tiles[2, 3, 2, 8] = 0
+        @test volume[end] == 0
+
+        @test_throws DimensionMismatch PhaseRetrieval.tile(volume, (2, 3))
+        @test_throws DimensionMismatch PhaseRetrieval.tile(volume, (2, 4, 2))
+        @test_throws ArgumentError PhaseRetrieval.tile(volume, (2, 0, 2))
+    end
+
     a = 1:(4 * 3 * 3 * 3)
     b = reshape(a, 4 * 3, 3 * 3)
     c = PhaseRetrieval.subdivide(b, 3)

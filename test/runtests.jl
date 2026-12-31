@@ -154,9 +154,10 @@ include("soloviev26.jl")
         PhaseRetrieval.complex_amplitude(f_linear) ==
         ca
 
+    # the method returns the complex field in the focal plane; the reference values are its intensity
     m = PSFMethods.Fourier()
     @test all(
-        Float32.(m(f_scalar)) .≈ [
+        Float32.(PhaseRetrieval.intensity(m(f_scalar))) .≈ [
             11.7287 0.789191 10.8746 17.5172 8.96934 4.66457 8.96934 17.5172 10.8746 0.789191 11.7287
             0.789191 0.549869 2.66057 3.20418 5.83699 9.06243 5.83699 3.20418 2.66057 0.549869 0.789191
             10.8746 2.66057 10.8499 26.4863 34.8263 37.363 34.8263 26.4863 10.8499 2.66057 10.8746
